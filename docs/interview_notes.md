@@ -409,7 +409,7 @@ This is the core of the project. First we build the classifier properly. Then we
 
 **Headline: honest AUC 0.85 (95% CI 0.79 to 0.90). Naive AUC 0.92. Inflation +0.07 (0.02 to 0.12).**
 
-Put another way, the naive pipeline hides nearly half of the errors: the gap to a perfect AUC is 0.08 in the naive version and 0.15 in the honest one.
+Put another way: the naive pipeline suggests 8% of AD-control pairs are ranked the wrong way round. The honest figure is 15%, almost double.
 
 #### Models tested on a hospital they never saw
 
@@ -432,12 +432,52 @@ Put another way, the naive pipeline hides nearly half of the errors: the gap to 
 | Choose proteins on everyone | -0.018 | -0.067 to +0.029 | No |
 | **All five together** | **+0.070** | **+0.020 to +0.121** | **Yes** |
 
-1. **Mistakes compound.** Single effects add up to about +0.03, but together they give +0.07. Kiel does nothing alone, yet adds about +0.04 once the other four mistakes are present, because random CV lets the model train on other Kiel people.
+1. **Mistakes compound.** Single effects add up to about +0.03, but together they give +0.07. Kiel does nothing alone, yet adds about +0.04 once the other four mistakes are present, probably because random CV lets the model train on other Kiel people.
 2. **Choosing proteins on everyone was not the big problem here,** against expectation. I checked for a bug: on shuffled labels the leak clearly appears (0.65 vs 0.50). On real labels it depends on panel size: +0.05 to +0.06 for 5-10 proteins, about zero for 20 or more. (That sweep was done after seeing the result, so it is exploratory.)
 3. **Simple models travelled best.** XGBoost splits on fixed thresholds, which break when a new site's values are shifted. A shift moves everyone's score equally in a linear model, so the ranking survives. Scaling each site by its own values rescued XGBoost (0.80 to 0.85).
 4. **Probabilities cannot be trusted at a new hospital.** XGBoost predicted 26% AD in Sweden (truth 48%) and 61% in Berlin (truth 40%). LASSO predicted 84% in Magdeburg (truth 68%). Good ranking, poor calibration: local recalibration is needed.
 5. **Tau alone beats our panels:** AUC 0.91 to 0.92 at every site. That is expected, because tau defines the label. It means the panel should *not* be sold as better than existing tests.
 6. **SHAP:** the top proteins are YWHAZ, YWHAG and YWHAE (the **14-3-3** family, released by damaged neurons), then ALDOA (sugar metabolism) and SMOC1 (linked to amyloid plaques). One to distrust: **MB** (myoglobin), a muscle protein with no obvious brain role.
 7. **The rigorous pipeline is honest:** shuffled labels give 0.50.
+
+---
+
+## Step 6: Stability selection
+
+### (a) What we are doing and why
+
+In Step 5, LASSO chose 6, 70 and 22 proteins depending on which site was held out. So which proteins are dependable? We repeat the selection on 1,000 resampled versions of the data and count how often each protein is chosen.
+
+### (b) The biology in simple words
+
+A biomarker that appears only in one particular sample of people is no use to a clinic. Many earlier biomarker panels failed in this way. Proteins also work in families: YWHAZ, YWHAG and YWHAE are near-copies (14-3-3 proteins) that rise together, so LASSO may pick a different one each time. A *low* count can therefore mean "has a twin", not "unimportant".
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| 1,000 bootstraps within site and diagnosis | Keeps the mix of sites and cases constant | Plain bootstrap, where the mix varies |
+| Scale proteins within each site | Otherwise we may select proteins that mark the *site* | Global scaling |
+| LASSO with one fixed penalty (about 20 proteins per run) | Counts are comparable between runs | Re-tuning each time, so panel size varies (6 to 70) |
+| Shuffled-label comparison | Shows how often a useless protein gets chosen by luck | An arbitrary cut-off alone |
+| Report protein families too | Fixes the "twin" problem | Single proteins only |
+
+### (d) How to read the output
+
+Bar chart: share of the 1,000 runs that chose each protein. **Above 80%** = very stable; **50-80%** = fairly stable; **below the shuffled-label line** = no better than luck.
+
+### (e) Interview questions
+
+**Q1. What is stability selection and why use it?**
+
+> LASSO on one dataset gives one panel, which can change a lot with slightly different people. I repeat it on 1,000 resamples and keep proteins chosen consistently. It separates dependable signals from accidents of the sample.
+
+**Q2. How does LASSO behave with correlated features?**
+
+> It tends to keep one and drop the others, almost arbitrarily. Selection frequency is then split between them and each looks unimportant. I also group strongly correlated proteins and count how often *any* member is chosen. Elastic net is an alternative.
+
+**Q3. Does a 100% selection frequency prove a protein is a real AD biomarker?**
+
+> No. It shows the result is stable *within this dataset*. A bias shared by everyone, such as how the label was defined, would be just as stable. Proof needs independent data.
 
 ---
