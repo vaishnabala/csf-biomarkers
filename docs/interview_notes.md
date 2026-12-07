@@ -626,3 +626,82 @@ Left: AUC of the panel next to single proteins and our Step 5 models. Right: his
 > Either damaged neurons leak their contents, or the brain's energy use changes. CSF alone cannot separate them. Leakage would also occur in other brain diseases, so the panel may not be specific to AD.
 
 ---
+
+### Step 8 results
+
+Figure: `figures/08_replication.png`.
+
+**1. Reproducing the paper (197 people)**
+
+| | Paper | Ours |
+|---|---|---|
+| ALDOA | 0.81 | 0.81 |
+| LDHB | 0.78 | **0.68** |
+| PKM | 0.73 | **0.78** |
+| All three | 0.83 | 0.82 |
+
+ALDOA and the panel match. LDHB and PKM do not, and the paper's text may have a slip. Elsewhere it says the three proteins average 0.74 to 0.84 over the two validation datasets. With its stated values the lowest average would be 0.78; with our LDHB value it is 0.74. We have not checked their code, so say "I could not reproduce those two values", not "they made an error". Our panel value is also in-sample (fitted and tested on the same people), while theirs was trained on the Johnson data.
+
+**2. Unseen hospitals, no Kiel**
+
+| | Sweden | Magdeburg | Berlin | Mean (95% CI) |
+|---|---|---|---|---|
+| Top 20 + logistic (Step 5) | 0.84 | 0.91 | 0.80 | 0.85 (0.79-0.90) |
+| **Published panel** | **0.93** | **0.78** | **0.74** | **0.82 (0.75-0.88)** |
+| ALDOA alone | 0.95 | 0.78 | 0.74 | 0.82 (0.76-0.88) |
+| PKM alone | 0.93 | 0.77 | 0.74 | 0.81 (0.74-0.88) |
+| LDHB alone | 0.67 | 0.66 | 0.69 | 0.67 (0.58-0.76) |
+
+- **The panel holds up:** 0.82 at unseen hospitals, close to the published 0.83. The naive model fell from 0.92 to 0.85. A panel fixed in advance on other data has little room to overfit.
+- **It is not clearly worse than our 20 proteins:** difference -0.03 (95% CI -0.09 to +0.03).
+- **But ALDOA alone does just as well** (difference -0.005, 95% CI -0.04 to +0.03). We see no gain from LDHB or PKM.
+- **The average hides a lot:** excellent in Sweden (0.93), modest in Berlin (0.74).
+
+**3. Random trios:** the panel beats 98% of 1,000 random trios of significant proteins (typical trio 0.70), although those trios were chosen with an advantage. So it is better than a random AD-related set, mostly because ALDOA and PKM are individually strong.
+
+**4. Support for Step 6:** the paper reports that the best single protein across its two validation datasets was **YWHAZ**, which is also our most stable protein. One of those datasets is ours, so this is partial support.
+
+---
+
+## Step 9: Ranking the candidates with TOPSIS
+
+### (a) What we are doing and why
+
+We now have five views of each protein: effect size, FDR, agreement between hospitals, SHAP importance and selection frequency. They disagree: PKM is strong in Step 3 but weak in Step 6. TOPSIS combines them into one ranking for deciding which proteins to study next.
+
+### (b) The biology and clinical meaning
+
+Turning a candidate into a lab test is slow and expensive, so only a few can be followed up. A shortlist must be justified openly rather than by picking favourites.
+
+### (c) Method choices and alternatives
+
+TOPSIS imagines a perfect protein (best on every criterion) and a worst one. Each real protein scores by how close it is to perfect and how far from worst: 0 to 1. It is the same method used for site-suitability ranking in GIS.
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| TOPSIS | Easy to explain, uses actual values | Averaging ranks, which loses the size of differences |
+| Candidates: the significant proteins, without tau | Only realistic candidates; tau defines the label | All 1,104 |
+| Equal weights as the main result | No clinical basis for anything else | Weights from a gut feeling |
+| 1,000 random weightings | Shows which positions do not depend on our weights | One ranking presented as fact |
+| Hospital agreement = the *smallest* effect among the 3 sites | A protein is as reliable as its worst hospital | Average, which hides a failure |
+| Also drop each criterion in turn | Effect size and FDR nearly duplicate each other, so they count double | Ignoring the overlap |
+
+### (d) How to read the output
+
+Left: proteins by TOPSIS score (1 = best on everything). Right: in how many of the 1,000 random weightings each protein stays in the top 10. Near 100% = a safe pick whatever we value most.
+
+### (e) Interview questions
+
+**Q1. Why TOPSIS?**
+
+> I had five criteria that disagreed and needed one transparent shortlist. TOPSIS scores each protein by its distance from an ideal and a worst case. I knew it from spatial decision problems, and the weights are explicit, so anyone can challenge them.
+
+**Q2. How did you choose the weights?**
+
+> Equal weights, because I had no clinical basis for others. Then I tried 1,000 random weightings and report which proteins stay in the top 10.
+
+**Q3. Does a top TOPSIS score validate a biomarker?**
+
+> No. All five criteria come from the same 181 people, so TOPSIS organises the evidence but adds none. It tells me what to test next, not what is true.
+
+---
