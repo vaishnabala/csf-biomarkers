@@ -65,3 +65,61 @@ There is no plot in this step. Success means:
 > I pinned package versions, fixed random seeds, kept raw data read-only, and generated every result from code. That gives *reproducibility*: same data and code, same answer. It does not give *replicability*, which is whether the finding holds in new people. For that I use leave-one-cohort-out validation, and I test a protein panel reported elsewhere.
 
 ---
+
+## Step 1: Get the data
+
+### (a) What we are doing and why
+
+We find and download two tables, then join them:
+
+1. **Protein matrix:** one intensity per protein per person.
+2. **Sample annotations:** for each person, the diagnosis, cohort, age and sex.
+
+Before any modelling we ask what the data can support: how many people, how balanced the groups are, and whether diagnosis is tangled up with cohort, age or sex.
+
+### (b) The biology in simple words
+
+- **Who counts as "AD"?** There are two ways to decide. A *clinical* diagnosis uses symptoms and memory tests. A *biochemical* diagnosis uses CSF amyloid and tau levels. They can disagree: some people have AD chemistry without symptoms, and some have dementia from another cause.
+- **Who counts as "control"?** Healthy people rarely volunteer for a lumbar puncture. Controls are often patients who were investigated for something else, so "control" does not always mean "healthy".
+- **Age and sex matter.** Age is the biggest risk factor for AD, and many CSF proteins change with age anyway. About two thirds of people with AD are women.
+- **t-tau, p-tau, Abeta42** are the standard clinical CSF tests, measured by antibody-based assay, separately from the mass spectrometer.
+- **MMSE** is a 30-point memory and thinking test. Lower is worse.
+- **Protein names:** a gene name such as `MAPT` labels the protein made from that gene. MAPT is tau.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Start from the processed protein table | The authors have already turned spectra into protein intensities | Raw spectra: very large files and days of computing |
+| Cross-tabulate diagnosis x cohort | Reveals confounding directly | Looking only at overall class balance |
+| Standardised mean difference (SMD) for age by diagnosis | Does not depend on sample size, so it measures *imbalance* | p-value only, which is small or large depending on n |
+| Record file source and SHA-256 checksum | Proves which file version we analysed | Download and forget |
+
+**Confounding:** a third variable linked to both the label and the features. If one hospital contributes most AD cases, a model can learn "which hospital" and appear to detect AD. *Geospatial analogy:* if all flooded images come from one satellite, the model learns the satellite.
+
+**Circularity (incorporation bias):** if CSF tau helped *define* the AD label, using tau to *predict* the label is partly predicting the label from itself.
+
+### (d) How to read the output
+
+| Output | Good sign | Warning sign |
+|---|---|---|
+| Shape (people x proteins) | About 197 x 1,000+ | Very different numbers: wrong file or extra samples |
+| Diagnosis x cohort table | Every cohort has a fair number of both groups | A cohort with only one group, where leave-one-cohort-out AUC cannot be computed |
+| Class balance | Near 50:50 | Very uneven: accuracy becomes misleading (AUC less so) |
+| Age SMD | Below 0.1 is balanced | Above 0.5: the model may be detecting age |
+
+### (e) Interview questions
+
+**Q1. How was AD defined in your dataset, and why does it matter?**
+
+> I checked this before modelling, because the label limits what a model can claim. If labels are based on CSF amyloid and tau, the model predicts *AD biochemistry*, not dementia symptoms. Tau would then be a circular feature, so I would report performance with and without it.
+
+**Q2. What is confounding, and how did you check for it?**
+
+> A confounder is related to both the outcome and the predictors, so it can create a false association. Age is the classic one here, along with recruitment site. I cross-tabulated diagnosis by cohort and measured age and sex imbalance. I then adjust for them in the linear models and hold out whole cohorts in validation.
+
+**Q3. Why not reprocess the raw mass-spec files yourself?**
+
+> It takes specialist software and a lot of computing, and it would not answer my question, which is about the modelling stage. The trade-off is that I inherit the authors' choices. One matters in particular: proteins are often identified by combining information *across all samples*, so some sharing between train and test happens before I receive the table. I list that as a limitation.
+
+---
