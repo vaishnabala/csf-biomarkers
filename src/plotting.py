@@ -1,4 +1,4 @@
-"""Shared plot style. A colour always means the same thing across figures."""
+"""Shared plot style. Site and diagnosis colours are the same in every figure."""
 
 import matplotlib
 

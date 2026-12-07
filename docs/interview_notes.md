@@ -283,3 +283,70 @@ Model for each protein: `log2(level) ~ diagnosis + site + age + sex`
 **Be careful:** "79% of hits go the same way in all three sites" is not independent evidence, because the hits were chosen using those same sites.
 
 ---
+
+## Step 4: The naive pipeline
+
+### (a) What we are doing and why
+
+We build the classifier the *wrong* way on purpose, making mistakes that are common in published work. Its AUC is the "too good" number that Step 5 will correct.
+
+| Mistake | Why it is wrong |
+|---|---|
+| Clean, impute and scale using everyone | Test people influence the training data |
+| Choose the best proteins using everyone | Test labels help choose the features. Usually the most serious leak |
+| Random 5-fold CV | Every site is in both train and test, so a new hospital is never tested |
+| Keep tau (MAPT) | Circular: tau defines the label |
+| Keep Kiel (197 people) | Young controls make the task too easy |
+
+### (b) The biology and clinical meaning
+
+A false positive is not harmless. Someone wrongly told they have AD may face severe anxiety and unnecessary tests. New anti-amyloid drugs (lecanemab, donanemab) can also cause brain swelling or bleeding, so they should only go to people who truly have AD. An inflated AUC hides these errors until real patients are affected.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| AUC | Does not depend on a cut-off; not distorted by class imbalance | Accuracy, which depends on both |
+| Top 20 proteins by t-test | A common filter; number fixed in advance | Tuning the number, which adds another leak |
+| Logistic regression and XGBoost | One linear, one non-linear; the paper used XGBoost | Deep learning, which needs far more people |
+| 20 repeats of 5-fold CV | Shows how much AUC depends on a lucky split | One split |
+| **Shuffled-label test** | With random labels an honest pipeline must score about 0.5; anything higher is pure leakage | Trusting the AUC alone |
+
+### (d) How to read the output
+
+- **AUC** = chance that a random person with AD scores higher than a random control. 0.5 = coin flip, 1.0 = perfect.
+- **ROC curve:** the closer to the top-left corner, the better.
+- **Shuffled-label histogram:** centred on 0.5 = honest. Centred well above 0.5 = the pipeline finds "signal" in noise.
+
+### (e) Interview questions
+
+**Q1. What is data leakage? Give an example from your project.**
+
+> Information from the test set reaching the model during training. My naive pipeline selects the top 20 proteins using all people before cross-validation, so test labels have already influenced which features exist. To prove it, I ran it on shuffled labels, where the honest answer is 0.5.
+
+**Q2. Cross-validation is meant to prevent overfitting. Why did it not help?**
+
+> It only protects the steps *inside* the loop. Feature selection happened before the loop, so the damage was already done. The fix is to put every step that learns from data into the pipeline, so it is re-fitted on each training fold.
+
+**Q3. Does a high AUC mean the test is clinically useful?**
+
+> No. AUC measures ranking. A clinic also needs calibrated probabilities, a sensible cut-off, and good predictive value at its own disease rate. It also has to add something beyond existing tests, such as tau and amyloid.
+
+---
+
+### Step 4 results
+
+197 people, 1,102 proteins after the filter, top 20 chosen using everyone. Figure: `04_naive.png`.
+
+| | AUC | Accuracy | Sensitivity | Specificity |
+|---|---|---|---|---|
+| Naive logistic regression | **0.92** | 86% | 83% | 89% |
+| Naive XGBoost | 0.91 | 85% | 81% | 88% |
+| Paper's XGBoost (published) | not stated in the text | 85% | 82% | 87% |
+
+1. **The naive pipeline lands almost exactly on the published accuracy**, so it is a fair stand-in for the original classifier.
+2. **Proof of leakage.** On *shuffled* labels, where there is nothing to find, it still scores **AUC 0.69** (95% of runs 0.60 to 0.79). Moving protein selection inside CV gives 0.50, as it should.
+
+**Do not over-claim.** The 0.69 does *not* mean the real AUC is inflated by 0.19. Leakage matters most when there is no true signal. Here the signal is strong, so the true inflation may be much smaller. Step 5 measures it.
+
+---
