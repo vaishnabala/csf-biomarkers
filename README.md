@@ -1,0 +1,63 @@
+# How much do common pipeline mistakes inflate CSF proteomic biomarker performance for Alzheimer's disease?
+
+**A reproduction and extension of Bader et al. (2020).**
+
+> Status: in progress. Results will be added as each step is completed.
+
+## Question
+
+Biomarker studies often have few patients and many candidate proteins, so small
+pipeline mistakes can make a classifier look better than it is. This project builds a
+**naive** and a **rigorous** pipeline on the same data, then adds the mistakes back one
+at a time to measure how much each one inflates the AUC.
+
+## Data
+
+Cerebrospinal fluid (CSF) mass-spectrometry proteomics from Bader et al. (2020), PRIDE
+accession [PXD016278](https://www.ebi.ac.uk/pride/archive/projects/PXD016278).
+Task: classify Alzheimer's disease vs control from protein levels.
+
+Data files are not stored in this repository.
+
+## Methods
+
+_To be completed._
+
+## Results
+
+_To be completed._
+
+## Limitations
+
+_To be completed._
+
+## Setup
+
+Requires Python 3.12. On Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+`requirements.txt` pins the direct dependencies. `requirements-lock.txt` records every
+installed package, for an exact rebuild on Windows.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `data/` | Raw and processed data (not committed) |
+| `src/` | Pipeline code |
+| `notebooks/` | Exploration |
+| `figures/` | Saved plots |
+| `app/` | Streamlit app |
+| `docs/` | Write-up and interview notes |
+
+## Citations
+
+- Bader JM, et al. (2020). Proteome profiling in cerebrospinal fluid reveals novel
+  biomarkers of Alzheimer's disease. *Molecular Systems Biology* 16: e9356.
+  [doi:10.15252/msb.20199356](https://doi.org/10.15252/msb.20199356)
+- UCL CSF proteomics meta-analysis (2023). *Cell Reports Medicine*. Full citation to be
+  added in the replication step.
