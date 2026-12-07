@@ -714,8 +714,8 @@ Left: proteins by TOPSIS score (1 = best on everything). Right: in how many of t
 |---|---|---|---|
 | 1 | YWHAZ | 0.98 | 100% (ranked 1st in at least 95%) |
 | 2 | YWHAG | 0.66 | 100% |
-| 3 | ALDOA | 0.57 | 100% |
-| 4 | YWHAE | 0.52 | 75% |
+| 3 | ALDOA | 0.56 | 100% |
+| 4 | YWHAE | 0.53 | 75% |
 | 5 | SMOC1 | 0.47 | 95% |
 | 6 | SPP1 | 0.42 | 86% |
 | 7 | GDA | 0.41 | 91% |
@@ -769,5 +769,64 @@ Dot plot: each row a pathway, further right = stronger evidence, bigger dot = mo
 **Q3. What is the main weakness of pathway analysis?**
 
 > Databases favour well-studied proteins, pathways overlap, and results depend on the cut-off for the input list. I read it as a summary rather than a test.
+
+---
+
+### Step 10 results
+
+Figures: `figures/10_pathways.png`, `figures/10_background.png`. Background: 1,069 measured genes.
+
+**How many pathways look "significant"?**
+
+| List | Whole genome (wrong) | Measured proteins (right) |
+|---|---|---|
+| Higher in AD (140 genes) | 277 | 56 |
+| Lower in AD (117 genes) | 160 | 18 |
+| **Random CSF proteins (140 genes, average of 20)** | **123** | **0** |
+
+1. **The wrong background invents results.** Completely random CSF proteins gave 78 to 200 "significant" pathways each time. With the right background, all 20 random lists gave none.
+2. **Higher in AD: sugar breakdown (glycolysis).** 13 of the 14 measured proteins in the KEGG glycolysis pathway are raised, including ALDOA, PKM, LDHA and LDHB. This agrees with the published panel. "Cytosol" (the inside of cells) is also enriched, which fits leakage from damaged cells.
+3. **Lower in AD: blood and immune proteins** (antibodies, complement, albumin). Do **not** say "the immune system is weaker in AD". All are abundant in blood, so this probably reflects the brain-versus-blood mix of the samples seen in Step 2.
+4. **The check supports that reading.** After adjusting for the brain-versus-blood mix, glycolysis remains (adjusted p = 0.01), but no pathway remains for the lowered proteins. Caution: only 13 lowered genes are left, so that second test is weak. This check was added after seeing the results.
+
+---
+
+## Step 11: Streamlit app
+
+### (a) What we are doing and why
+
+A small interactive web page so that someone can explore the project in two minutes without reading code. Four tabs: main result, proteins, risk score, limits.
+
+### (b) The clinical meaning
+
+A risk score turns several protein levels into one number. Ours is a **demonstration only**: it was never tested on new patients, and Step 5 showed that its probabilities are unreliable at a new hospital. So the app shows how a profile compares with the study's AD and control groups. It never says "you have AD" and shows no percentage risk.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Panel: YWHAZ, YWHAG, ALDOA, SMOC1, SPP1 | Top six in Step 9 without YWHAE, which failed the checks | All 20 proteins, too many to enter |
+| Logistic regression | Simple, transparent, and best in Steps 5 and 7 | XGBoost |
+| Inputs in "SDs from the average control" | Raw mass-spec values differ between labs | Raw intensities, meaningless elsewhere |
+| Relative score, not probability | Poor calibration in Step 5 | "78% chance of AD", false precision |
+| Headline accuracy stays 0.85 | These five were chosen using everyone, so their own AUC is too optimistic: the very mistake we study | Quoting the panel's own AUC as the result |
+
+### (d) How to read the app
+
+Move the five sliders. The chart shows the score's position among the study's control and AD people. The bars show which proteins push it up or down.
+
+### (e) Interview questions
+
+**Q1. Could a doctor use this app?**
+
+> No. It is a demonstration. It would need testing in new hospitals, proper calibration, an agreed lab test, and regulatory approval.
+
+**Q2. Why no percentage risk?**
+
+> In Step 5 the probabilities were wrong at new hospitals: one site was predicted 26% AD when the truth was 48%. Ranking people was reliable, percentages were not.
+
+**Q3. Your panel has a higher AUC than 0.85. Why not report it?**
+
+> Because I chose those proteins using all the people. Testing them on the same people is double-dipping. The honest estimate is for the whole procedure, 0.85.
 
 ---
