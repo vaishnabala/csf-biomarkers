@@ -342,11 +342,65 @@ A false positive is not harmless. Someone wrongly told they have AD may face sev
 |---|---|---|---|---|
 | Naive logistic regression | **0.92** | 86% | 83% | 89% |
 | Naive XGBoost | 0.91 | 85% | 81% | 88% |
-| Paper's XGBoost (published) | not stated in the text | 85% | 82% | 87% |
+| Paper's XGBoost (published) | 0.91 | 85% | 82% | 87% |
 
-1. **The naive pipeline lands almost exactly on the published accuracy**, so it is a fair stand-in for the original classifier.
+1. **The naive pipeline lands almost exactly on the published AUC and accuracy**, so it is a fair stand-in for the original classifier.
 2. **Proof of leakage.** On *shuffled* labels, where there is nothing to find, it still scores **AUC 0.69** (95% of runs 0.60 to 0.79). Moving protein selection inside CV gives 0.50, as it should.
 
 **Do not over-claim.** The 0.69 does *not* mean the real AUC is inflated by 0.19. Leakage matters most when there is no true signal. Here the signal is strong, so the true inflation may be much smaller. Step 5 measures it.
+
+---
+
+## Step 5: The rigorous pipeline, and the cost of each mistake
+
+### (a) What we are doing and why
+
+This is the core of the project. First we build the classifier properly. Then we add the mistakes back one at a time and measure how much each one changes the AUC.
+
+**Plan fixed before seeing any results:**
+
+- 181 people (no Kiel), no MAPT, all learning inside the training folds.
+- **Leave-one-cohort-out (LOCO):** train on two sites, test on the third, three times.
+- **Headline number:** the mean of the three site AUCs. Every variant uses this same measure, so the comparison is fair.
+- **Strict scaling:** the test site is scaled with training values, as if patients arrived one at a time. Scaling each site by its own values is a secondary analysis.
+- **Mistake comparison:** one simple model throughout (top 20 proteins + logistic regression), so only the mistake changes.
+
+### (b) The biology and clinical meaning
+
+- LOCO asks the clinically important question: *would this test work at a hospital it has never seen?*
+- **Calibration:** if the model says "80% chance of AD", do 80 of 100 such people have it? A model can rank people well and still give misleading probabilities, for example if a new hospital's instrument reads higher overall.
+- **Removing tau** asks: is there AD information in CSF *beyond* what doctors already measure?
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| LOCO | Tests a new hospital | Random CV, which only tests new people from known hospitals |
+| LASSO | Sets most protein weights to exactly zero, giving a short readable panel | Ridge, which keeps all proteins |
+| XGBoost | Can find non-linear patterns | Random forest: similar idea |
+| Nested CV | Inner loop tunes, outer loop tests, so tuning never sees the test site | Tuning and testing on the same folds |
+| Bootstrap 95% CI | No distribution assumption | A single AUC with no uncertainty |
+| SHAP | Shows how much each protein pushes each person's score | XGBoost's built-in importance, which is often inconsistent |
+
+### (d) How to read the output
+
+- **AUC by site:** similar values = generalises. One much lower = fails at that hospital.
+- **Inflation chart:** each bar is the AUC change from one mistake. A CI that includes 0 means no clear effect.
+- **Calibration plot:** on the diagonal = trustworthy. Below it = over-estimates risk.
+- **SHAP plot:** proteins sorted by influence. Each dot is a person; right = pushed towards AD; colour = protein level. SHAP explains the *model*, not what *causes* AD.
+
+### (e) Interview questions
+
+**Q1. Why leave-one-cohort-out and not random CV?**
+
+> Random CV puts people from every hospital in both train and test, so it never asks whether the model works somewhere new. Site explained far more protein variation than diagnosis in my data, so that matters. It is the same reason geospatial work uses spatial block CV.
+
+**Q2. What is nested CV and why do you need it?**
+
+> Two loops. The inner one picks settings, such as the LASSO penalty, using training data only. The outer one tests the finished model. If I tuned and tested on the same folds, I would be reporting the luckiest setting.
+
+**Q3. What are the limits of your validation?**
+
+> Only three sites, so I cannot say much about hospitals in general. My bootstrap CIs cover uncertainty in the test people, not variation between sites or in training. And the mass-spec software normalised all samples together before I received them, so the sites are not perfectly independent.
 
 ---
