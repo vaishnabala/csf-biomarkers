@@ -31,3 +31,17 @@ def top_proteins(k: int = N_PROTEINS):
 def selecting(model):
     """Scale and select proteins inside the pipeline, so both are re-fitted on each fold."""
     return make_pipeline(StandardScaler(), top_proteins(), model)
+
+
+def lasso(C: float = 0.1):
+    return LogisticRegression(l1_ratio=1, solver="liblinear", C=C, max_iter=5000,
+                              random_state=SEED)
+
+
+LASSO_GRID = {"lasso__C": [0.02, 0.03, 0.05, 0.08, 0.12, 0.2, 0.3, 0.5, 1.0]}
+XGB_GRID = {"xgb__max_depth": [2, 3], "xgb__n_estimators": [100, 300]}
+
+
+def xgboost_tunable():
+    return XGBClassifier(learning_rate=0.05, subsample=0.8, colsample_bytree=0.3, n_jobs=4,
+                         random_state=SEED)
