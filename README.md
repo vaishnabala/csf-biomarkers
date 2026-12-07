@@ -14,7 +14,7 @@ round is 15%, not 8%.
 - **The signal is real.** 0.85 at hospitals the model never saw is far better than age and sex alone (0.60).
 - **It is not ready for patients.** Predicted probabilities were wrong at new hospitals.
 
-[Two-page write-up (PDF)](docs/writeup.pdf) · [Run the app](#run-the-app)
+[Two-page write-up (PDF)](docs/writeup.pdf) · [Run the app](#run-the-app) · [How to run everything](docs/how_to_run.md)
 
 ## Question
 
@@ -129,8 +129,13 @@ It needs no data download. Its risk score is a demonstration, not a medical test
 
 ### Reproduce the analysis
 
-Data files are not stored here: the first script downloads them (checksums in `data/sources.json`).
-Run in this order, each with `.\.venv\Scripts\python.exe src/<script>`. All seeds are fixed.
+```powershell
+.\.venv\Scripts\python.exe run_all.py
+```
+
+This runs the scripts below in order, in about 30 minutes. The first one downloads the data, which are
+not stored here (checksums in `data/sources.json`). All seeds are fixed. See the
+[step-by-step guide](docs/how_to_run.md) for what each one shows.
 
 | Script | Produces |
 |---|---|
