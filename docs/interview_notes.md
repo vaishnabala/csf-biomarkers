@@ -123,3 +123,25 @@ Before any modelling we ask what the data can support: how many people, how bala
 > It takes specialist software and a lot of computing, and it would not answer my question, which is about the modelling stage. The trade-off is that I inherit the authors' choices. One matters in particular: proteins are often identified by combining information *across all samples*, so some sharing between train and test happens before I receive the table. I list that as a limitation.
 
 ---
+
+### Step 1 results
+
+| Site | People | AD | Control | Median age AD / control | Age SMD | AUC from age alone |
+|---|---|---|---|---|---|---|
+| Sweden | 60 | 29 | 31 | 73 / 71 | 0.26 | 0.56 |
+| Magdeburg | 38 | 26 | 12 | 75.5 / 68.5 | 0.83 | 0.71 |
+| Kiel | 16 | 0 | 16 | none / 32 | n/a | n/a |
+| Berlin | 83 | 33 | 50 | 69 / 68 | 0.00 | 0.52 |
+| **All** | **197** | **88** | **109** | **72 / 68** | **0.64** | **0.66** |
+| All without Kiel | 181 | 88 | 93 | 72 / 70 | 0.39 | 0.61 |
+
+197 people x 1,542 proteins, 21.2% missing. Age and sex are known for everyone.
+
+**Four findings that shape the project**
+
+1. **The label is circular for tau.** The paper calls someone AD if t-tau > 400 ng/L *and* (Abeta42 < 550 ng/L *or* Abeta42/40 ratio < 0.065). This rule reproduces all 181 labels that can be checked. So we predict *AD biochemistry*, and MAPT (tau) partly predicts itself.
+2. **Kiel is a confounder.** Its 16 people are all controls, have a median age of 32, and had no tau or amyloid test. A model could score well on them by detecting youth.
+3. **The published classifier shows a common leakage pattern.** From the paper's methods, a decision tree chose 14 proteins using the data later used for cross-validation. Our naive pipeline imitates this, so it is a realistic comparison.
+4. **The sample matching is right.** Mass-spec tau agrees with the hospitals' separate tau test (Spearman 0.62). Mismatched rows would give about 0.
+
+---

@@ -17,7 +17,11 @@ Cerebrospinal fluid (CSF) mass-spectrometry proteomics from Bader et al. (2020),
 accession [PXD016278](https://www.ebi.ac.uk/pride/archive/projects/PXD016278).
 Task: classify Alzheimer's disease vs control from protein levels.
 
-Data files are not stored in this repository.
+The set has 197 people (88 AD, 109 control) and 1,542 proteins. The AD label is
+biochemical: it is defined by CSF tau and amyloid levels, not by symptoms.
+
+Data files are not stored in this repository. To download and prepare them, run
+`python src/load_data.py`. Sources and checksums are in `data/sources.json`.
 
 ## Methods
 

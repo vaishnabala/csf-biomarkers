@@ -1,0 +1,10 @@
+{
+  "proteingroupsreport_usedforanalysis.zip": {
+    "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2020/05/PXD016278/proteingroupsreport_usedforanalysis.zip",
+    "sha256": "b13fe9935231d69128f4072a6205730208b55441eaaf2dde9afacb0b8d3257d4"
+  },
+  "annotationofsamples_AM1.5.11.zip": {
+    "url": "https://ftp.pride.ebi.ac.uk/pride/data/archive/2020/05/PXD016278/annotationofsamples_AM1.5.11.zip",
+    "sha256": "c5b75e33f50871feaafd1e6d01247f16195a1a7422ddbc0ad3736fb32e925d13"
+  }
+}
