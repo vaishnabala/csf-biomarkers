@@ -555,3 +555,74 @@ x = training people, y = mean AUC on unseen hospitals, band = middle 80% of the 
 > The curve's shape beyond 98 is an assumption. Different curves that fit equally well here can disagree far out. I would only describe the trend.
 
 ---
+
+### Step 7 results
+
+Figure: `figures/07_learning_curve.png`. Mean AUC on unseen hospitals:
+
+| Training people | 20 | 30 | 40 | 60 | 80 | 98 |
+|---|---|---|---|---|---|---|
+| Top 20 + logistic | 0.72 | 0.76 | 0.78 | 0.80 | 0.82 | 0.83 |
+| XGBoost (fixed settings) | 0.67 | 0.70 | 0.73 | 0.77 | 0.78 | 0.78 |
+
+1. **More people should still help, but each gain is smaller.** Doubling from 20 to 40 gave +0.065; from 40 to 80, +0.040. From 60 to 98 it still rose by 0.029 (95% CI 0.013 to 0.046). These intervals resample the test people only, so they are somewhat too narrow.
+2. **The simple model wins at every size.** At 98 people the gap is 0.05 (95% CI 0.01 to 0.09). XGBoost is flat from 80 to 98.
+3. **It depends on the hospital.** Sweden is flat after about 40 people. Magdeburg and Berlin keep rising.
+4. **My prediction about hospitals was not supported.** With 24 training people, two hospitals were no better than one: -0.009 (95% CI -0.021 to +0.002).
+5. **Which hospital matters more than how many.** Testing on Magdeburg with 56 training people: 0.90 when trained on Berlin, 0.72 when trained on Sweden. Sweden was measured on a different instrument, but it also differs in run date and patients, so the cause cannot be separated.
+6. **Putting each hospital on its own scale** moved the two-hospital effect to +0.008 (95% CI -0.002 to +0.017): still not clear. It did not rescue training on Sweden (0.71), so a simple shift in level is not the explanation. This check was added after seeing result 4.
+
+**Updated answer to Q2 (more people or more hospitals?):**
+
+> I expected more hospitals to help, but my data did not show it. With only three hospitals and 24 training people I could not see a benefit. What mattered was which hospital: one measured on a different instrument transferred poorly to the others. So I would ask for more people on one standard measurement protocol, and still test on a new hospital.
+
+---
+
+## Step 8: Replication of a published panel (ALDOA, LDHB, PKM)
+
+### About the paper, read before planning
+
+van Zalm et al. 2023, *Cell Reports Medicine* 4, 101005. They re-analysed published CSF studies: 21 candidates from seven datasets, narrowed to three with an eighth, then validated in two more: Johnson et al. 2020 and **Bader et al. 2020, which is our data**.
+
+- **So Step 8 is a re-test, not new evidence.** The three proteins were chosen without our data, which is good. But the authors have already tested them on these same people.
+- **Do not call it "the UCL paper".** It was led from Boston Children's Hospital / Harvard and Maastricht. UCL is one of several affiliations of one co-author.
+- Their result on our data: ALDOA 0.81, LDHB 0.78, PKM 0.73, all three together 0.83. They used all 197 people, so Kiel's young controls were included.
+
+### (a) What we are doing and why
+
+Three questions. Can we reproduce their numbers? Does the panel hold up under our stricter rules (no Kiel, unseen hospital)? Is it better than three other AD-related proteins picked at random?
+
+### (b) The biology in simple words
+
+All three are enzymes of glycolysis, the process by which cells break down sugar for energy. They normally sit *inside* cells. When neurons are damaged they leak into the CSF, so high levels may simply mean "brain cells are being damaged". AD brains also use sugar abnormally, so a second explanation is a real change in metabolism. CSF levels cannot tell the two apart.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| First copy their setup (197 people) | Shows whether our data handling matches theirs | Going straight to our version, so a difference could have any cause |
+| Then logistic regression on 3 proteins, tested on unseen hospitals | Same honest measure as Step 5, so directly comparable | Their single AUC over everyone |
+| Compare with 1,000 random trios from our 262 significant proteins | So many proteins differ in AD that almost any trio may work | Only comparing with 0.5 |
+| Main form of PKM (P14618) | We measured two forms; chosen in advance | Picking whichever scores higher |
+
+The random trios have an unfair advantage: their 262 proteins were found significant using these same people. Beating them is therefore impressive, and losing is not conclusive.
+
+### (d) How to read the output
+
+Left: AUC of the panel next to single proteins and our Step 5 models. Right: histogram of the random trios with a line for the published panel. Line far right = the panel is special. Line in the middle = it is about as good as any AD-related trio.
+
+### (e) Interview questions
+
+**Q1. Is this an independent replication?**
+
+> Only partly. The proteins were chosen on other datasets, so selection is independent. But the authors already used this dataset for validation. What I add is stricter testing: no young controls, unseen hospitals, and a random-panel comparison.
+
+**Q2. Why compare with random panels?**
+
+> Because beating 0.5 is a low bar. A quarter of our proteins differ in AD, so many trios will predict it. In cancer research, random gene sets were shown to perform as well as many published signatures (Venet et al. 2011).
+
+**Q3. Why might sugar-burning enzymes be raised in AD?**
+
+> Either damaged neurons leak their contents, or the brain's energy use changes. CSF alone cannot separate them. Leakage would also occur in other brain diseases, so the panel may not be specific to AD.
+
+---

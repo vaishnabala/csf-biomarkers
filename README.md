@@ -63,5 +63,6 @@ installed package, for an exact rebuild on Windows.
 - Bader JM, et al. (2020). Proteome profiling in cerebrospinal fluid reveals novel
   biomarkers of Alzheimer's disease. *Molecular Systems Biology* 16: e9356.
   [doi:10.15252/msb.20199356](https://doi.org/10.15252/msb.20199356)
-- UCL CSF proteomics meta-analysis (2023). *Cell Reports Medicine*. Full citation to be
-  added in the replication step.
+- van Zalm PW, Ahmed S, Fatou B, et al. (2023). Meta-analysis of published cerebrospinal fluid
+  proteomics data identifies and validates metabolic enzyme panel as Alzheimer's disease biomarkers.
+  *Cell Reports Medicine* 4, 101005. https://doi.org/10.1016/j.xcrm.2023.101005
