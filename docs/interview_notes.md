@@ -145,3 +145,68 @@ Before any modelling we ask what the data can support: how many people, how bala
 4. **The sample matching is right.** Mass-spec tau agrees with the hospitals' separate tau test (Spearman 0.62). Mismatched rows would give about 0.
 
 ---
+
+## Step 2: Quality control (QC)
+
+### (a) What we are doing and why
+
+We clean the table and look for technical problems before trusting any biology: remove proteins that are mostly missing, put values on a log scale, make people comparable, fill the gaps, then check for site effects and blood contamination.
+
+The cleaned table is for *exploration*. In Step 5 every step that learns from the data is re-fitted inside each training fold.
+
+### (b) The biology in simple words
+
+- **Why values are missing.** Mostly because the protein was too scarce for the machine to detect. So "missing" usually means "low", not "unknown". This is called **left-censored** data. *Geospatial analogy:* a sensor with a detection limit.
+- **Why blood matters.** The lumbar puncture needle can nick a blood vessel. Blood is far richer in protein than CSF, so a tiny drop changes the sample. **Haemoglobin** (HBA1, HBB), the red protein in blood cells, reveals it.
+- **Why it matters for us.** Two of our expected AD proteins, **SOD1** and **PARK7**, are also plentiful in red blood cells. A bloody sample could imitate an AD signal.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| log2 | Intensities are very skewed; a difference of 1 means a doubling | Raw values, where a few abundant proteins dominate |
+| Drop proteins with > 30% missing | Too much of the column would be invented | Complete cases only, which loses many useful proteins |
+| Median-centre each person | Corrects differences in total protein loaded, using only that person's data, so no leakage | Quantile normalisation, which forces everyone into the same distribution |
+| Impute with a low value (the 1st percentile of that protein) | Matches "missing means low" | Mean or KNN imputation, which assumes missing at random and fills in values that are too high |
+| PCA | Linear, fast, shows the largest sources of variation | t-SNE/UMAP, where distances between clusters are unreliable |
+
+We test the left-censored assumption rather than assume it: scarce proteins should have more missing values.
+
+### (d) How to read the output
+
+| Plot | Good sign | Warning sign |
+|---|---|---|
+| Missingness vs abundance | Downward slope, so low-value imputation is justified | Flat: values are missing at random |
+| Missingness per person | Similar bars | One person far above the rest: failed run |
+| PCA by site | Colours mixed | Separate clouds: a site (batch) effect |
+| PCA by diagnosis | Slight shift is expected | Perfect separation is suspicious: check it is not site |
+| Haemoglobin by group | Same in AD and control | Different: blood may drive the results |
+
+### (e) Interview questions
+
+**Q1. How did you handle missing values, and why not use the mean?**
+
+> In mass-spec proteomics a value is often missing because the protein was below the detection limit. The mean would replace a low value with a typical one and hide a real difference. I checked that missingness rises as abundance falls, then imputed low values. For per-protein tests I use observed values only, so imputation cannot create significance.
+
+**Q2. What is a batch effect, and why not just remove it with ComBat?**
+
+> It is technical variation from site, instrument or date. ComBat can help, but it is usually fitted on the whole dataset, which leaks test information. If site and diagnosis are linked, as they are here, it can also remove real signal or create false signal. I adjust for cohort in the linear models and hold out whole cohorts in validation.
+
+**Q3. How would blood contamination affect your results?**
+
+> Blood adds proteins that are not from the brain, including SOD1 and PARK7, which also appear in AD signatures. I used haemoglobin as a contamination marker, compared it between groups, and checked whether findings hold without the contaminated samples. I flag samples rather than deleting them automatically, so the choice is transparent.
+
+---
+
+### Step 2 results
+
+Main analysis: **181 people** (88 AD, 93 control; Kiel left out). The 30% filter keeps **1,105 of 1,542 proteins**, with 6.1% of the remaining values imputed. Figures: `02_missingness.png`, `02_pca.png`, `02_blood.png`.
+
+1. **Low-value imputation is justified.** Scarce proteins are missing far more often (Spearman -0.75).
+2. **The site effect is much bigger than the disease effect.** Site explains 19.5% of all protein variation, diagnosis 2.6%. (By chance alone, about 1.1% and 0.6%.) Each site was also run on its own date, and Sweden on a different instrument, so "site" means hospital + instrument + date. These cannot be separated.
+3. **Blood does not explain AD.** Haemoglobin is the same in AD and control after adjusting for site (p = 0.97), and is unrelated to SOD1 (0.01) and PARK7 (0.04). The 19 people with the most haemoglobin are flagged for a sensitivity check in Step 3.
+4. **A hidden pattern to watch.** Within sites, the main pattern runs from *blood plasma* proteins (albumin, HPX, APOA1) to *brain* proteins (NRCAM, NCAN, neurexins). People with AD sit 0.65 SD towards the brain end (p = 8e-6). Many proteins therefore shift together, so a significant protein is not automatically specific to AD.
+
+**A mistake I caught.** I first scored haemoglobin relative to each site's own average. That flagged only Berlin, the site with the *least* blood, because its typical level is so low. A relative score hides a problem shared by a whole site. Absolute levels fixed it. (Good answer to "tell me about a mistake you made".)
+
+---
