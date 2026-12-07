@@ -830,3 +830,59 @@ Move the five sliders. The chart shows the score's position among the study's co
 > Because I chose those proteins using all the people. Testing them on the same people is double-dipping. The honest estimate is for the whole procedure, 0.85.
 
 ---
+
+### Step 11 results
+
+Run from the project folder: `.\.venv\Scripts\python.exe -m streamlit run app/app.py`. The app reads only small committed files (`app/panel.json`, `app/proteins.csv`, `figures/`), so it works without downloading the data.
+
+The same five proteins give three different AUCs, which is the whole project in one example:
+
+| How it is tested | AUC | Why |
+|---|---|---|
+| On the people it was built from | 0.92 | The model has seen them: worthless as evidence |
+| On held-out hospitals, but proteins chosen using everyone | 0.86 | Still slightly optimistic |
+| Everything, including choosing 20 proteins, without the test hospital (Step 5) | **0.85** | The one to report |
+
+(The last row is the Step 5 pipeline with 20 proteins, so it is not the identical panel. The 0.92 also scales each person against their own hospital's controls.)
+
+---
+
+## Step 12: README and write-up
+
+### (a) What we are doing and why
+
+Two documents. The **README** is the project's front page: a visitor should grasp the question and the answer in 30 seconds. The **2-page write-up** is a short report for someone who wants the methods and reasoning.
+
+### (b) The clinical meaning
+
+The message to state carefully: the proteins carry real information about AD (0.85 is far above chance), but the usual way of testing overstates it, and nothing here is ready for patients.
+
+### (c) Choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Answer first, then methods | Busy readers stop early | Chronological story |
+| Four figures only | Each supports one claim | All fifteen |
+| Surprises and failed predictions included | Shows honest science | Only what worked |
+| Limitations placed prominently | A reviewer will find them anyway | A footnote |
+| Write-up as a PDF | Easy to attach to an application | Markdown only |
+
+### (d) How to check the output
+
+Every number must match the saved result files. The write-up must fit on two pages.
+
+### (e) Interview questions
+
+**Q1. Tell me about this project in one minute.**
+
+> I asked how much common pipeline mistakes inflate biomarker results. Using public spinal-fluid protein data for Alzheimer's, I built a naive pipeline and a rigorous one tested on unseen hospitals. The AUC fell from 0.92 to 0.85. No single mistake explained it; they compounded. I also found that a published three-protein panel holds up, but that one of its proteins alone does as well.
+
+**Q2. What surprised you?**
+
+> Two predictions failed. Choosing proteins on everyone, the textbook mistake, did not inflate my 20-protein panel. And training on two hospitals was no better than one. I checked both before reporting them.
+
+**Q3. What would you do next?**
+
+> Test the fixed panel on an independent cohort, include other dementias to check specificity, and recalibrate for each hospital.
+
+---
