@@ -210,3 +210,76 @@ Main analysis: **181 people** (88 AD, 93 control; Kiel left out). The 30% filter
 **A mistake I caught.** I first scored haemoglobin relative to each site's own average. That flagged only Berlin, the site with the *least* blood, because its typical level is so low. A relative score hides a problem shared by a whole site. Absolute levels fixed it. (Good answer to "tell me about a mistake you made".)
 
 ---
+
+## Step 3: Differential abundance
+
+### (a) What we are doing and why
+
+For each of the 1,105 proteins we ask: is its level different in AD, after accounting for site, age and sex? This gives a ranked list of candidates and checks that our data behaves as the literature says it should.
+
+### (b) The biology in simple words
+
+- **MAPT (tau):** holds up the internal skeleton of neurons. Damaged neurons release it. *Circular here*, because tau helped define the label.
+- **SOD1:** an antioxidant that mops up harmful oxygen by-products. Raised in AD CSF in several studies.
+- **PARK7 (DJ-1):** protects cells from oxidative stress. Known from inherited Parkinson's disease.
+- **PKM, ALDOA, LDHB:** enzymes that break down sugar for energy (glycolysis). Raised in AD CSF, possibly because of cell damage or changed energy use.
+
+These are our **positive controls**: if they do not come up, something is wrong with the pipeline.
+
+### (c) Method choices and alternatives
+
+Model for each protein: `log2(level) ~ diagnosis + site + age + sex`
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Linear model | Adjusts for confounders | t-test, which would mix site and age with disease |
+| Observed values only | Imputed values could create false significance | Testing imputed data |
+| Benjamini-Hochberg FDR at 5% | Of the proteins we call significant, about 5% are expected to be false | Bonferroni, which is too strict for discovery |
+| Ordinary least squares | With 181 people, each protein's variance is well estimated | limma, which helps most with very small samples |
+
+**Why correct for multiple testing?** 1,105 tests at p < 0.05 give about 55 "significant" proteins even if nothing is real.
+
+### (d) How to read the volcano plot
+
+- Each dot is a protein. **Right** = higher in AD, **left** = lower. **Higher up** = stronger evidence.
+- x-axis is log2 fold change: 1 = doubled, 0.3 = about 23% higher.
+- Interesting proteins are in the **upper corners**. Very lopsided plots mean many proteins moved together, which the Step 2 brain-plasma pattern could cause.
+
+### (e) Interview questions
+
+**Q1. What is FDR, and how is it different from a p-value?**
+
+> A p-value is about one test: how surprising is this result if there is no effect? FDR is about the list: what share of my discoveries are probably false? With over a thousand tests, about 55 would pass p < 0.05 by chance, so I control the FDR at 5%.
+
+**Q2. Why adjust for age, sex and site? Could adjusting ever be wrong?**
+
+> They affect protein levels and differ between the groups, so they can create false associations. But adjusting for something *caused by* the disease removes real signal. For example, I would not adjust for neuron damage, because it lies on the path from AD to the protein. I use adjustment for such variables only as a sensitivity check.
+
+**Q3. If a protein is highly significant, is it a good biomarker?**
+
+> Not necessarily. Significance says the group averages differ, and with enough people even a tiny difference is significant. A biomarker must separate individuals, so overlap matters, and it must work in new cohorts. That is why I go on to cross-validated AUC.
+
+---
+
+### Step 3 results
+
+**262 of 1,105 proteins differ at 5% FDR** (144 higher in AD, 118 lower). Figure: `03_volcano.png`.
+
+| Protein | Rank | Change in AD | FDR |
+|---|---|---|---|
+| MAPT (tau) | 1 | +124% | 3e-17 |
+| ALDOA | 2 | +33% | 9e-13 |
+| PKM | 6 | +35% | 2e-11 |
+| SOD1 | 14 | +23% | 7e-7 |
+| LDHB | 79 | +12% | 0.003 |
+| PARK7 | 91 | +16% | 0.004 |
+
+1. **The paper's finding reproduces.** Of its 40-protein AD signature, 38 pass our missing-value filter and all 38 are significant here. Same data, so this confirms our *processing*; it is not independent replication.
+2. **Positive controls work.** MAPT and SOD1 rank high. PARK7 is significant but only 91st, so "top-ranked" would be an overstatement.
+3. **The method does not invent hits.** Shuffling the AD labels within each site 100 times gave 0 significant proteins in 96 of them, and at most 2.
+4. **Blood is not the cause.** Without the 19 people with most haemoglobin, 193 of the 262 hits remain, and fold changes correlate 0.98. Some loss is expected with fewer people.
+5. **Many hits share one cause.** After also adjusting for the brain-plasma pattern, only 42 proteins are significant. Most proteins *lower* in AD are blood-plasma proteins (antibodies, ceruloplasmin). But this adjustment may be too strict, because AD itself could cause the pattern. Report both numbers.
+
+**Be careful:** "79% of hits go the same way in all three sites" is not independent evidence, because the hits were chosen using those same sites.
+
+---
