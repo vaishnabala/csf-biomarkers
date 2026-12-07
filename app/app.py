@@ -141,7 +141,7 @@ def score_tab():
         "predicted 26% AD in Sweden when the truth was 48%. Ranking people worked better than percentages.")
     st.markdown(
         f"**Why is the reported accuracy 0.85?** These five proteins were chosen using all 181 people, so their own "
-        f"AUC at held-out hospitals ({panel['optimistic_auc']:.2f}) is too optimistic. 0.85 is the AUC of the Step 5 "
+        f"AUC at held-out hospitals ({panel['optimistic_auc']:.2f}) is too optimistic. 0.85 is the AUC of the rigorous "
         "20-protein pipeline, which chose its proteins without seeing the test hospital.")
 
 

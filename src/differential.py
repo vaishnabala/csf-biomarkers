@@ -21,7 +21,7 @@ from src.qc import SITES, load_main
 
 FDR = 0.05
 POSITIVE_CONTROLS = ["MAPT", "SOD1", "PARK7"]
-UCL_PANEL = ["ALDOA", "LDHB", "PKM|P14618", "PKM|P14618-2"]
+PUBLISHED_PANEL = ["ALDOA", "LDHB", "PKM|P14618", "PKM|P14618-2"]
 
 
 def covariates(samples: pd.DataFrame, site: bool = True) -> pd.DataFrame:
@@ -67,7 +67,7 @@ def plot_volcano(res: pd.DataFrame) -> None:
         ax.annotate("5% FDR", (1, line), xycoords=("axes fraction", "data"), ha="right",
                     xytext=(0, 4), textcoords="offset points", color=INK_2, fontsize=9)
     ranked = res.sort_values("p")
-    named = set(POSITIVE_CONTROLS) | set(UCL_PANEL) | set(ranked.index[:8])
+    named = set(POSITIVE_CONTROLS) | set(PUBLISHED_PANEL) | set(ranked.index[:8])
     named |= set(ranked[ranked["log2fc"] < 0].index[:5])
     texts = []
     for p in sorted(named & set(res.index)):
@@ -103,7 +103,7 @@ def main():
           f"lower {(hit & (res.log2fc < 0)).sum()}); same direction in all 3 sites: "
           f"{res.loc[hit, 'same_direction'].mean():.0%} of hits vs {res.loc[~hit, 'same_direction'].mean():.0%} of the rest")
     show = ["rank", "log2fc", "p", "fdr", "effect_sd", "n", "same_direction"]
-    print(res.loc[POSITIVE_CONTROLS + UCL_PANEL, show].to_string())
+    print(res.loc[POSITIVE_CONTROLS + PUBLISHED_PANEL, show].to_string())
     print("\nTop 20\n", res.sort_values("p").head(20)[show].to_string())
 
     flagged = qc["blood_flag"].astype(bool)

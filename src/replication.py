@@ -112,8 +112,8 @@ def main():
 
     step5 = pd.read_csv(DATA_PROCESSED / "loco_predictions.csv", index_col=0).loc[samples.index]
     scores = {
-        "Top 20 + logistic (Step 5)": step5["Top 20 + logistic"].to_numpy(),
-        "LASSO (Step 5)": step5["LASSO"].to_numpy(),
+        "Top 20 + logistic": step5["Top 20 + logistic"].to_numpy(),
+        "LASSO": step5["LASSO"].to_numpy(),
         "Published panel (3 proteins)": panel_scores(PANEL, cleaned),
         "ALDOA alone": panel_scores(PANEL[:1], cleaned),
         "LDHB alone": panel_scores(PANEL[1:2], cleaned),

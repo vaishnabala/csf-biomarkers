@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pipeline mistakes and Alzheimer's CSF biomarkers</title>
+<style>
+@page { size: A4; margin: 14mm 16mm; }
+* { box-sizing: border-box; }
+body { font: 9.6pt/1.38 "Segoe UI", Arial, sans-serif; color: #191919; margin: 0; }
+h1 { font-size: 16.5pt; line-height: 1.2; margin: 0 0 2pt; }
+h2 { font-size: 11pt; margin: 9pt 0 2pt; break-after: avoid; }
+p { margin: 0 0 5pt; }
+.sub { color: #666; margin-bottom: 7pt; }
+.key { background: #eef4fc; border-left: 3pt solid #257de0; padding: 6pt 9pt; margin: 0 0 6pt; }
+.key p { margin: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 8.8pt; margin: 3pt 0 6pt; }
+th { text-align: left; border-bottom: 1pt solid #191919; padding: 2pt 5pt 2pt 0; }
+td { border-bottom: .5pt solid #ddd; padding: 2pt 5pt 2pt 0; vertical-align: top; }
+td.n, th.n { text-align: right; }
+figure { margin: 4pt 0 6pt; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+figcaption { font-size: 8.4pt; color: #555; margin-top: 2pt; }
+ul { margin: 0 0 5pt; padding-left: 13pt; }
+li { margin-bottom: 1.5pt; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14pt; align-items: start; }
+.refs { font-size: 8.2pt; color: #444; }
+.refs p { margin-bottom: 2pt; }
+</style>
+</head>
+<body>
+<h1>How much do common pipeline mistakes inflate CSF biomarker performance for Alzheimer's disease?</h1>
+<p class="sub">A reproduction and extension of Bader et al. (2020) &middot; github.com/vaishnabala/cbr-csf-biomarkers</p>
+
+<div class="key"><p><b>Summary.</b> On public spinal-fluid protein data, a pipeline with five common mistakes reached an AUC of <b>0.92</b>. The same model, tested properly on hospitals it had never seen, reached <b>0.85</b> (95% CI 0.79&ndash;0.90). The inflation was <b>0.07</b> (0.02&ndash;0.12). No single mistake explained it: they compounded. A published three-protein panel held up at 0.82, but one of its proteins did as well alone.</p></div>
+
+<h2>Why it matters</h2>
+<p>Biomarker studies typically measure thousands of proteins in a few hundred people. In that setting, small choices in the analysis can make a test look better than it is, and promising markers then fail in the next hospital. I measured the size of this effect on one well-known dataset.</p>
+
+<h2>Data</h2>
+<p>Bader et al. measured 1,542 proteins in the cerebrospinal fluid (CSF) of 197 people by mass spectrometry. Two features matter. First, <b>Alzheimer's disease (AD) is defined by CSF tau and amyloid</b>, so tau partly predicts itself. Second, <b>the 16 people from Kiel are all controls with a median age of 32</b>, so a model can score well by detecting youth. The main analysis therefore uses 181 people (88 AD, 93 control) from Sweden, Magdeburg and Berlin, without tau. The site of collection explained 19.5% of protein variation and diagnosis only 2.6%, so testing across sites is the honest challenge.</p>
+
+<h2>Method</h2>
+<p>Both pipelines use logistic regression on the 20 proteins that differ most. The <b>naive</b> version makes five mistakes: random cross-validation instead of an unseen hospital; choosing proteins using everyone; cleaning and scaling using everyone; keeping tau; and keeping Kiel. The <b>rigorous</b> version makes none: each hospital in turn is held out, and everything is learned from the other two. The headline measure, fixed in advance, is the mean AUC of the three held-out hospitals. Intervals come from 5,000 paired bootstraps of the test people.</p>
+
+<h2>Result 1: the mistakes compound</h2>
+<div class="two">
+<figure><img src="../figures/05_inflation.png" alt="Change in AUC from each mistake"><figcaption>Figure 1. Effect of adding each mistake to the rigorous pipeline.</figcaption></figure>
+<div>
+<p>Only keeping tau had a clear effect alone (+0.030). The five separate effects sum to about 0.03, yet together they add 0.07. In practical terms, the naive result implies that 8% of AD&ndash;control pairs are ranked wrongly; the honest figure is 15%.</p>
+<p><b>A prediction that failed:</b> choosing proteins using everyone, the textbook error, did not inflate this panel (&minus;0.018; CI &minus;0.067 to +0.029). With shuffled labels the leak was obvious: the naive pipeline still scored 0.69 where 0.50 is correct. Leakage does most harm when the true signal is weak; here it is strong.</p>
+</div>
+</div>
+
+<h2>Result 2: simple models travel best, and probabilities do not travel</h2>
+<table>
+<tr><th>Tested on a hospital never seen</th><th class="n">Sweden</th><th class="n">Magdeburg</th><th class="n">Berlin</th><th class="n">Mean AUC (95% CI)</th></tr>
+<tr><td>Top 20 proteins + logistic regression</td><td class="n">0.84</td><td class="n">0.91</td><td class="n">0.80</td><td class="n"><b>0.85</b> (0.79&ndash;0.90)</td></tr>
+<tr><td>LASSO</td><td class="n">0.80</td><td class="n">0.92</td><td class="n">0.81</td><td class="n"><b>0.84</b> (0.78&ndash;0.89)</td></tr>
+<tr><td>Published panel: ALDOA, LDHB, PKM</td><td class="n">0.93</td><td class="n">0.78</td><td class="n">0.74</td><td class="n"><b>0.82</b> (0.75&ndash;0.88)</td></tr>
+<tr><td>ALDOA alone</td><td class="n">0.95</td><td class="n">0.78</td><td class="n">0.74</td><td class="n"><b>0.82</b> (0.76&ndash;0.88)</td></tr>
+<tr><td>XGBoost</td><td class="n">0.85</td><td class="n">0.82</td><td class="n">0.74</td><td class="n"><b>0.80</b> (0.73&ndash;0.87)</td></tr>
+<tr><td>Age and sex only</td><td class="n">0.59</td><td class="n">0.71</td><td class="n">0.51</td><td class="n"><b>0.60</b> (0.51&ndash;0.69)</td></tr>
+</table>
+<p style="break-inside:avoid">Ranking people worked; predicting their risk did not. XGBoost expected 26% AD in Sweden, where the truth was 48%. Any real use would need recalibration at each hospital. Learning curves were still rising at 98 training people, so more data should help, though with diminishing returns.</p>
+
+<h2>Result 3: a published panel holds up, with a caveat</h2>
+<p>Van Zalm et al. (2023) proposed ALDOA, LDHB and PKM, three enzymes that break down sugar. The panel scored 0.82 at unseen hospitals, close to their 0.83, and beat 98% of random trios of AD-related proteins. But <b>ALDOA alone scored the same</b>, and I could not reproduce their separate values for LDHB (0.68 here, 0.78 reported) and PKM (0.78 here, 0.73 reported). That study had already validated its panel on these people, so this is a stricter re-test and not independent evidence.</p>
+<figure><img src="../figures/08_replication.png" alt="Re-test of the published panel" style="width:72%;margin:auto"><figcaption>Figure 2. Left: the panel and its proteins. Right: the panel against 1,000 random trios.</figcaption></figure>
+
+<h2>Result 4: which proteins to follow up</h2>
+<div class="two">
+<figure><img src="../figures/06_stability.png" alt="Stability selection" style="width:86%"><figcaption>Figure 3. Share of 1,000 resamples in which LASSO chose each protein.</figcaption></figure>
+<div>
+<p>Over 1,000 resamples, <b>YWHAZ, YWHAG, SPP1 and SMOC1</b> were clearly more stable than chance. The chance level was surprisingly high: with shuffled labels the luckiest protein was typically chosen in 60% of runs, so the usual 50% rule would mislead.</p>
+<p>Combining five criteria with TOPSIS, a multi-criteria ranking method, put <b>YWHAZ first</b>. YWHAZ, YWHAG and ALDOA stayed in the top 10 under every one of 1,000 random weightings.</p>
+<p>Proteins higher in AD were enriched for <b>glycolysis</b>: 13 of the 14 measured were raised. The background mattered greatly. Compared with the whole genome, <i>random</i> CSF proteins gave 123 &ldquo;significant&rdquo; pathways on average; compared with the proteins measured, none.</p>
+</div>
+</div>
+
+<h2>Limitations</h2>
+<ul>
+<li><b>Small and not independent.</b> Three hospitals and no new cohort. Intervals do not cover the choice of training people.</li>
+<li><b>Site, instrument and run date are confounded,</b> so the reason that hospitals differ is unknown.</li>
+<li><b>The label is tau and amyloid.</b> Tau alone scores 0.91&ndash;0.92 here, so nothing here beats existing tests.</li>
+<li><b>Specificity is unknown.</b> Other dementias were not studied; raised proteins may simply leak from damaged neurons.</li>
+</ul>
+
+<h2>Next steps</h2>
+<p>Test a panel fixed in advance on an independent cohort; include other dementias to test specificity; recalibrate for each hospital.</p>
+
+<div class="refs">
+<p><b>References.</b> Bader JM, et al. (2020). Proteome profiling in cerebrospinal fluid reveals novel biomarkers of Alzheimer's disease. <i>Mol Syst Biol</i> 16: e9356. doi:10.15252/msb.20199356. &nbsp;van Zalm PW, et al. (2023). Meta-analysis of published cerebrospinal fluid proteomics data identifies and validates metabolic enzyme panel as Alzheimer's disease biomarkers. <i>Cell Rep Med</i> 4: 101005. doi:10.1016/j.xcrm.2023.101005.</p>
+</div>
+</body>
+</html>
