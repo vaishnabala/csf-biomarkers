@@ -705,3 +705,69 @@ Left: proteins by TOPSIS score (1 = best on everything). Right: in how many of t
 > No. All five criteria come from the same 181 people, so TOPSIS organises the evidence but adds none. It tells me what to test next, not what is true.
 
 ---
+
+### Step 9 results
+
+261 candidates (262 significant proteins without tau). Figure: `figures/09_topsis.png`.
+
+| Rank | Protein | Score | In top 10 under random weightings |
+|---|---|---|---|
+| 1 | YWHAZ | 0.98 | 100% (ranked 1st in at least 95%) |
+| 2 | YWHAG | 0.66 | 100% |
+| 3 | ALDOA | 0.57 | 100% |
+| 4 | YWHAE | 0.52 | 75% |
+| 5 | SMOC1 | 0.47 | 95% |
+| 6 | SPP1 | 0.42 | 86% |
+| 7 | GDA | 0.41 | 91% |
+| 8 | HPRT1 | 0.34 | 58% |
+| 9 | PKM | 0.33 | 52% |
+| 10 | GOT2 | 0.31 | 54% |
+
+1. **YWHAZ is first under every alternative tested:** each criterion dropped in turn, a different scaling, and a plain average of ranks.
+2. **Safe picks: YWHAZ, YWHAG and ALDOA.** SMOC1, GDA and SPP1 are strong but depend a little on the weights.
+3. **YWHAE is a false comfort.** Its 4th place comes from SHAP and selection frequency, both model-based. Its smallest hospital effect is near zero (Sweden, the hospital where it is often undetected), and it falls to 44th with a plain average of ranks.
+4. **Effect size and FDR are almost the same criterion** (correlation 0.97), so equal weights count them double. Dropping either leaves at least 8 of the top 10 unchanged.
+5. **LDHB, from the published panel, ranks 105th.** PKM is 9th and ALDOA 3rd.
+6. **Places 8 to 10 are nearly a coin toss** (52-58%). Never defend exact positions there.
+
+---
+
+## Step 10: Pathway enrichment
+
+### (a) What we are doing and why
+
+We have a list of proteins that change in AD. Do they share a job? We give the lists to g:Profiler, which checks whether any biological process contains more of our proteins than chance would give.
+
+### (b) The biology in simple words
+
+A pathway is a team of proteins doing one job, such as breaking down sugar. One changed protein may be luck; ten from one team point to a process. We test proteins that go **up** and **down** separately, because they may tell different stories.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Background = the proteins we measured | CSF is naturally full of secreted and nerve proteins, so *any* CSF list looks "enriched" against the whole genome | Whole genome, a common mistake |
+| Show both backgrounds | Same theme as the project: how much does a common mistake inflate results? | Only the correct one |
+| Random lists of the same size | Shows how many pathways appear for a meaningless list | Trusting p-values alone |
+| All significant proteins, up and down separately | Enough proteins for a fair test | The top 10 only, too few |
+| g:SCS correction | Pathways overlap heavily; built for this | Bonferroni, too strict |
+
+### (d) How to read the output
+
+Dot plot: each row a pathway, further right = stronger evidence, bigger dot = more of our proteins. Second chart: number of "significant" pathways with the wrong and the right background, for real and random lists. Many pathways from random lists = the method is fooling us.
+
+### (e) Interview questions
+
+**Q1. Why does the background matter?**
+
+> Enrichment asks "more than expected from what?". My method could only ever detect about 1,100 CSF proteins. Against the whole genome, even random CSF proteins look enriched, because CSF itself is unusual. The background must be what could have been detected.
+
+**Q2. Does enrichment show that a pathway causes AD?**
+
+> No. Proteins can appear in CSF because cells died and leaked, not because the pathway misbehaved. It is a hypothesis to test in other data.
+
+**Q3. What is the main weakness of pathway analysis?**
+
+> Databases favour well-studied proteins, pathways overlap, and results depend on the cut-off for the input list. I read it as a summary rather than a test.
+
+---
