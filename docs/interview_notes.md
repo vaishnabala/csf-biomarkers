@@ -481,3 +481,77 @@ Bar chart: share of the 1,000 runs that chose each protein. **Above 80%** = very
 > No. It shows the result is stable *within this dataset*. A bias shared by everyone, such as how the label was defined, would be just as stable. Proof needs independent data.
 
 ---
+
+### Step 6 results
+
+Each run chose 19 proteins on average (95% of runs: 13 to 26). Figure: `figures/06_stability.png`.
+
+| Protein | Chosen in | What it is |
+|---|---|---|
+| YWHAZ | 91% | 14-3-3 protein, abundant in neurons |
+| YWHAG | 88% | 14-3-3 protein, abundant in neurons |
+| SPP1 (one form) | 88% | Osteopontin, linked to inflammation and immune cells |
+| SMOC1 | 86% | Found around amyloid plaques, a well-known CSF marker of AD |
+| YWHAE | 82% | 14-3-3 protein (borderline, see below) |
+| ALDOA | 80% | Sugar-burning enzyme, part of the published panel (Step 8) |
+
+All six are higher in AD. The next one, GOT2, drops to 60%.
+
+**How many of these could be luck?** (200 label shuffles, same panel size)
+
+| Chosen in more than | Real labels | Shuffled labels (average) |
+|---|---|---|
+| 30% of runs | 17 proteins | 6.9 |
+| 50% of runs | 11 proteins | 1.5 |
+| 80% of runs | 5 proteins | 0.07 |
+
+1. **The usual 50% rule is too generous here.** With shuffled labels, the luckiest of 1,104 useless proteins was typically chosen in 60% of runs, and above 82% in 5% of shuffles. The chance limit is therefore 82%, not 50%.
+2. **Why useless proteins can look stable:** every bootstrap reuses the same 181 people, so a coincidence in those people repeats in every resample. Stability is not truth.
+3. **Only YWHAZ, YWHAG, SPP1 and SMOC1 are clearly above the limit.** YWHAE (82.5%) sits on it and ALDOA (80.0%) just below.
+4. **YWHAE needs caution:** in Sweden it was undetected in 55% of controls but 17% of AD cases, so part of its signal comes from how missing values are filled.
+5. **SPP1 needs caution:** we measured three forms and only one is stable (88%, against 10% and 1%).
+6. **PKM shows the twin problem:** it ranks 6th in Step 3 but is chosen in only 19% of runs, because it carries the same information as YWHAZ (correlation 0.72) and ALDOA (0.70). LASSO keeps those instead.
+
+**Correction to the plan above:** I expected the 14-3-3 proteins to replace each other. They do not: their correlations are moderate (0.40 to 0.57) and all three are chosen together. Grouping proteins into families (correlation at least 0.7) changed almost nothing.
+
+---
+
+## Step 7: Learning curve
+
+### (a) What we are doing and why
+
+We retrain the model with fewer people (20, 30, 40 ... 98) and always test it on an unseen hospital. If AUC is still climbing at 98, more people should help. If it is flat, something else limits us. We also ask a second question: with the *same number* of people, is it better to take them from one hospital or two?
+
+### (b) The biology and clinical meaning
+
+A CSF sample needs a lumbar puncture (a needle in the lower back), so every person is costly to recruit. The learning curve tells a funder whether to spend on more patients or on more hospitals.
+
+### (c) Method choices and alternatives
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Test on the held-out site | Same honest measure as Step 5 | Random CV, which flatters |
+| 100 random subsets per size, balanced by site and diagnosis | One subset could be lucky | A single curve |
+| Stop at 98 people | The largest size available for all three held-out sites | Using each site's own maximum, so the curve mixes different tests |
+| Top 20 + logistic, and XGBoost | Does the complex model need more data? | One model only |
+| No long-range extrapolation | Guessing AUC at 1,000 people from 98 is unreliable | Fitting a curve far beyond the data |
+
+### (d) How to read the output
+
+x = training people, y = mean AUC on unseen hospitals, band = middle 80% of the random subsets. Rising at the right edge = more data would help. Flat = more of the same data would not. The band narrows on the right partly because large subsets share most of their people, so it is not a confidence interval.
+
+### (e) Interview questions
+
+**Q1. What does a learning curve tell you?**
+
+> Whether performance is limited by the amount of data. Still rising means collect more. Flat means the limit is elsewhere, such as hospital differences, noisy labels or the features.
+
+**Q2. Would you rather have 100 more people from one hospital, or 50 from each of two new ones?**
+
+> For a test meant to work anywhere, I expect new hospitals to help more, because the model must see between-hospital variation to learn to ignore it. I test that here with the training size held equal.
+
+**Q3. Why not extrapolate to 1,000 people?**
+
+> The curve's shape beyond 98 is an assumption. Different curves that fit equally well here can disagree far out. I would only describe the trend.
+
+---
