@@ -404,3 +404,40 @@ This is the core of the project. First we build the classifier properly. Then we
 > Only three sites, so I cannot say much about hospitals in general. My bootstrap CIs cover uncertainty in the test people, not variation between sites or in training. And the mass-spec software normalised all samples together before I received them, so the sites are not perfectly independent.
 
 ---
+
+### Step 5 results
+
+**Headline: honest AUC 0.85 (95% CI 0.79 to 0.90). Naive AUC 0.92. Inflation +0.07 (0.02 to 0.12).**
+
+Put another way, the naive pipeline hides nearly half of the errors: the gap to a perfect AUC is 0.08 in the naive version and 0.15 in the honest one.
+
+#### Models tested on a hospital they never saw
+
+| Model | Sweden | Magdeburg | Berlin | Mean (95% CI) |
+|---|---|---|---|---|
+| LASSO | 0.80 | 0.92 | 0.81 | **0.84** (0.78-0.89) |
+| XGBoost | 0.85 | 0.82 | 0.74 | **0.80** (0.73-0.87) |
+| Top 20 + logistic | 0.84 | 0.91 | 0.80 | **0.85** (0.79-0.90) |
+| XGBoost, each site scaled by its own values | 0.85 | 0.87 | 0.84 | 0.85 (0.79-0.91) |
+| Age and sex only | 0.59 | 0.71 | 0.51 | 0.60 (0.51-0.69) |
+
+#### Change in AUC from each mistake (top 20 + logistic)
+
+| Mistake | Change | 95% CI | Clear effect? |
+|---|---|---|---|
+| Keep tau | +0.030 | +0.012 to +0.054 | Yes |
+| Random CV | +0.021 | -0.020 to +0.064 | No |
+| Keep Kiel | -0.003 | -0.033 to +0.028 | No |
+| Clean and scale on everyone | -0.003 | -0.024 to +0.018 | No |
+| Choose proteins on everyone | -0.018 | -0.067 to +0.029 | No |
+| **All five together** | **+0.070** | **+0.020 to +0.121** | **Yes** |
+
+1. **Mistakes compound.** Single effects add up to about +0.03, but together they give +0.07. Kiel does nothing alone, yet adds about +0.04 once the other four mistakes are present, because random CV lets the model train on other Kiel people.
+2. **Choosing proteins on everyone was not the big problem here,** against expectation. I checked for a bug: on shuffled labels the leak clearly appears (0.65 vs 0.50). On real labels it depends on panel size: +0.05 to +0.06 for 5-10 proteins, about zero for 20 or more. (That sweep was done after seeing the result, so it is exploratory.)
+3. **Simple models travelled best.** XGBoost splits on fixed thresholds, which break when a new site's values are shifted. A shift moves everyone's score equally in a linear model, so the ranking survives. Scaling each site by its own values rescued XGBoost (0.80 to 0.85).
+4. **Probabilities cannot be trusted at a new hospital.** XGBoost predicted 26% AD in Sweden (truth 48%) and 61% in Berlin (truth 40%). LASSO predicted 84% in Magdeburg (truth 68%). Good ranking, poor calibration: local recalibration is needed.
+5. **Tau alone beats our panels:** AUC 0.91 to 0.92 at every site. That is expected, because tau defines the label. It means the panel should *not* be sold as better than existing tests.
+6. **SHAP:** the top proteins are YWHAZ, YWHAG and YWHAE (the **14-3-3** family, released by damaged neurons), then ALDOA (sugar metabolism) and SMOC1 (linked to amyloid plaques). One to distrust: **MB** (myoglobin), a muscle protein with no obvious brain role.
+7. **The rigorous pipeline is honest:** shuffled labels give 0.50.
+
+---
